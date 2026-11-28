@@ -148,7 +148,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def valid_port_range(value):
+def valid_port_range(value) -> int:
     try:
         start_port = int(value.split("-")[0])
         end_port = int(value.split("-")[1])
@@ -164,6 +164,26 @@ def valid_port_range(value):
         )
 
 
+def scan_udp(ip: str, port: int) -> bool:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(2)
+    try:
+        s.sendto(b"", (ip, port))
+        s.recvfrom(1024)
+        return f'{True} (Open/Filtered)'
+
+    except socket.timeout:
+        return f'{True} (Open/Filtered)'
+
+    except OSError as e:
+        if isinstance(e, ConnectionRefusedError):
+            return False
+        return False
+
+    finally:
+        s.close()
+
+
 def main():
     global SCAN_DELAY, SCAN_RANDOM
     print("NetProbe v1.0 initialized...")
@@ -173,6 +193,7 @@ def main():
     SCAN_RANDOM = args.random
 
     results = scan_ports(args.target, start_port, end_port)
+    print(scan_udp("8.8.8.8", 53))
 
     if args.output:
         with open(args.output, "w", encoding="utf-8") as file:

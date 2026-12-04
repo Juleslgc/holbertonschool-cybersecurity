@@ -58,6 +58,13 @@ def scan_ports(ip: str, start_port: int, end_port: int) -> list:
     print(f"Scanning {ip} from {start_port} to {end_port}")
     ports = list(range(start_port, end_port + 1))
 
+    try:
+        hostname = socket.gethostbyaddr(ip)[0]
+    except socket.herror:
+        hostname = "Unknown"
+    host = f"Target: {ip} ({hostname})"
+    list_port.append(host)
+
     if SCAN_RANDOM:
         print("Scanning ports randomly...")
         random.shuffle(ports)

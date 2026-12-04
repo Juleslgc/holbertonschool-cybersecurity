@@ -223,7 +223,6 @@ def main():
 
     results = scan_ports(args.target, start_port, end_port)
     results.insert(0, {"Target": host})
-    print(scan_udp("8.8.8.8", 53))
 
     if args.output:
         with open(args.output, "w", encoding="utf-8") as file:

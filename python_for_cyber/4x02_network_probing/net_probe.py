@@ -201,6 +201,7 @@ def main():
 
     hostname = reverse_dns(args.target)
     host = f"{args.target} {hostname}"
+    print(f"Target: {args.target} {hostname}")
 
     results = scan_ports(args.target, start_port, end_port)
     results.insert(0, {"Target": host})

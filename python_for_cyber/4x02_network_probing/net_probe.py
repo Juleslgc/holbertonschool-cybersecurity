@@ -47,13 +47,17 @@ def get_banner(ip: str, port: int) -> str:
             s.bind((LOCAL_IP, 0))
 
         s.connect((ip, port))
-        s.sendall(b"HEAD / HTTP/1.0\r\n\r\n")
-        banner = s.recv(1024)
+        if port in (80, 443):
+            s.sendall(f"GET / HTTP/1.1\r\nHost: {ip}\r\n\r\n".encode())
+        else:
+            s.sendall(b"HEAD / HTTP/1.0\r\n\r\n")
+        banner = s.recv(4096).decode(errors="ignore")
 
-        if not banner:
-            return "Unknown"
+        for line in banner.split("\r\n"):
+            if line.lower().startswith("server:"):
+                return line.split(":", 1)[1].strip()
 
-        return banner.decode(errors="ignore").strip()
+        return "Unknown"
     except (OSError, socket.gaierror):
         return "Unknown"
     finally:
@@ -86,7 +90,14 @@ def scan_ports(ip: str, start_port: int, end_port: int) -> list:
                     'service': banner,
                     'Vulnerability': "YES" if vuln else "NO"
                 })
-                print(f"[+] Port {port} Open: {banner} {vuln}")
+                if port == 80:
+                    service = "HTTP"
+                elif port == 443:
+                    service = "HTTPS"
+                else:
+                    service = banner
+                print(
+                    f"[+] Port {port}: {service} ({banner}) {vuln}")
     return list_port
 
 

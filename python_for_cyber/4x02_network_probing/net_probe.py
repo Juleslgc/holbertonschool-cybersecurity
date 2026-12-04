@@ -58,13 +58,6 @@ def scan_ports(ip: str, start_port: int, end_port: int) -> list:
     print(f"Scanning {ip} from {start_port} to {end_port}")
     ports = list(range(start_port, end_port + 1))
 
-    try:
-        hostname = socket.gethostbyaddr(ip)[0]
-    except socket.herror:
-        hostname = "Unknown"
-    host = f"Target: {ip} ({hostname})"
-    list_port.append(host)
-
     if SCAN_RANDOM:
         print("Scanning ports randomly...")
         random.shuffle(ports)
@@ -191,6 +184,13 @@ def scan_udp(ip: str, port: int) -> bool:
         s.close()
 
 
+def reverse_dns(ip: str) -> str:
+    try:
+        return socket.gethostbyaddr(ip)[0]
+    except (socket.herror, socket.gaierror):
+        return "Unknown"
+
+
 def main():
     global SCAN_DELAY, SCAN_RANDOM
     print("NetProbe v1.0 initialized...")
@@ -199,7 +199,11 @@ def main():
     SCAN_DELAY = args.delay
     SCAN_RANDOM = args.random
 
+    hostname = reverse_dns(args.target)
+    host = f"{args.target} {hostname}"
+
     results = scan_ports(args.target, start_port, end_port)
+    results.insert(0, {"Target": host})
     print(scan_udp("8.8.8.8", 53))
 
     if args.output:

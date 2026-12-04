@@ -7,7 +7,9 @@ def query_virustotal(ip: str) -> dict:
     try:
         if not ip:
             return {"error": "No IP present"}
-        response = requests.get(ip, timeout=5)
+        response = requests.get(
+            f"http://localhost:5000/virustotal/{ip}",
+            timeout=5)
 
         if response.status_code == 200:
             playload = response.json()
@@ -19,5 +21,4 @@ def query_virustotal(ip: str) -> dict:
 
 
 if __name__ == "__main__":
-    mock_url = "http://localhost:5000/virustotal/8.8.8.8"
-    print(query_virustotal(mock_url))
+    print(query_virustotal("1.2.3.4"))

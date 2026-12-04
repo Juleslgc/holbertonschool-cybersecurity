@@ -4,42 +4,18 @@ import requests
 import subprocess
 import xml.etree.ElementTree as ET
 import argparse
+import aiohttp
+import asyncio
 
 
-def query_virustotal(ip: str) -> dict:
-    try:
-        if not ip:
-            return {"error": "No IP present"}
-        response = requests.get(
-            f"http://localhost:5000/virustotal/{ip}",
-            timeout=5)
-
-        if response.status_code == 200:
-            playload = response.json()
-            return playload
-
-        return {"error": f"HTTP status: {response.status_code}"}
-
-    except requests.exceptions.ConnectionError as err:
-        return {"error": f"Connection error: {err}"}
+async def query_virustotal(session, ip: str) -> dict:
+    url = f"http://localhost:5000/virustotal/{ip}"
+    return await fetch_api(session, url)
 
 
-def query_abuseipdb(ip: str) -> dict:
-    try:
-        if not ip:
-            return {"error": "No IP present"}
-        response = requests.get(
-            f"http://localhost:5000/abuseipdb/{ip}",
-            timeout=5)
-
-        if response.status_code == 200:
-            playload = response.json()
-            return playload
-
-        return {"error": f"HTTP status: {response.status_code}"}
-
-    except requests.exceptions.ConnectionError as err:
-        return {"error": f"Connection error: {err}"}
+async def query_abuseipdb(session, ip: str) -> dict:
+    url = f"http://localhost:5000/abuseipdb/{ip}"
+    return await fetch_api(session, url)
 
 
 def run_nmap(ip: str) -> str:
@@ -90,7 +66,7 @@ class TargetDossier:
         self.nmap_ports = nmap_ports if nmap_ports is not None else []
 
 
-def main():
+async def main():
     parser = argparse.ArgumentParser(
         description="Intel Broker - Target Dossier"
     )
@@ -103,11 +79,11 @@ def main():
 
     dossier = TargetDossier(ip=args.ip)
 
-    # VirusTotal
-    dossier.vt_data = query_virustotal(dossier.ip)
-
-    # AbuseIPDB
-    dossier.abuse_data = query_abuseipdb(dossier.ip)
+    async with aiohttp.ClientSession() as session:
+        # VirusTotal and AbuseIPDB
+        dossier.vt_data, dossier.abuse_data = await asyncio.gather(
+            query_virustotal(session, dossier.ip),
+            query_abuseipdb(session, dossier.ip))
 
     # Nmap
     xml_data = run_nmap(dossier.ip)
@@ -122,5 +98,18 @@ def main():
     print("===========================")
 
 
+async def fetch_api(session, url):
+    try:
+        async with session.get(url, timeout=5) as response:
+
+            if response.status == 200:
+                return await response.json()
+
+            return {"error": f"HTTP status: {response.status}"}
+
+    except aiohttp.ClientConnectionError as err:
+        return {"error": f"Connection error: {err}"}
+
+
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

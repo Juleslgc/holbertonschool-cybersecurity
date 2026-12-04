@@ -6,19 +6,18 @@ import requests
 def query_virustotal(ip: str) -> dict:
     try:
         if not ip:
-            return {"[Error]": "No IP present"}
+            return {}
         response = requests.get(ip, timeout=5)
 
         if response.status_code == 200:
             playload = response.json()
             if isinstance(playload, dict):
                 return playload
-            return {"[Error]":
-                    "The server returned JSON that is not an object."}
-        return {"[Error]": f"HTTP status: {response.status_code}"}
+            return {}
+        return {}
 
     except requests.exceptions.ConnectionError as err:
-        return {"[Error]": f"Connection error: {err}"}
+        return {}
 
 
 if __name__ == "__main__":

@@ -206,7 +206,7 @@ def reverse_dns(ip: str) -> str:
 
 
 def main():
-    global SCAN_DELAY, SCAN_RANDOM
+    global SCAN_DELAY, SCAN_RANDOM, LOCAL_IP
     print("NetProbe v1.0 initialized...")
     args = parse_args()
     start_port, end_port = args.ports

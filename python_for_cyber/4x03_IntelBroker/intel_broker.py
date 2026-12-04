@@ -2,6 +2,7 @@
 
 import requests
 import subprocess
+import xml.etree.ElementTree as ET
 
 
 def query_virustotal(ip: str) -> dict:
@@ -45,7 +46,7 @@ def run_nmap(ip: str) -> str:
         return {"error": "No IP present"}
 
     result = subprocess.run(
-        ["nmap", "-p", "22,88", ip, "-oX", "-"],
+        ["nmap", "-p", "22,80", ip, "-oX", "-"],
         capture_output=True,
         text=True
     )
@@ -58,7 +59,27 @@ def run_nmap(ip: str) -> str:
     return result.stdout
 
 
+def parse_nmap_xml(xml_data: str) -> list:
+    root = ET.fromstring(xml_data)
+
+    open_ports = []
+
+    for port in root.findall(".//host/ports/port"):
+        port_id = int(port.get("portid"))
+        state_element = port.find("state")
+
+        if state_element is not None:
+            state = state_element.get("state")
+
+            if state == "open":
+                open_ports.append(port_id)
+
+    return open_ports
+
+
 if __name__ == "__main__":
     print(query_virustotal("1.2.3.4"))
     print(query_abuseipdb("1.2.3.4"))
     print(run_nmap("1.2.3.4"))
+    xml_data = run_nmap("1.2.3.4")
+    print(parse_nmap_xml(xml_data))

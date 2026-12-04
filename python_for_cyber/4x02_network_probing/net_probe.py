@@ -9,12 +9,16 @@ import random
 
 SCAN_DELAY = 0
 SCAN_RANDOM = False
+LOCAL_IP = None
 
 
 def check_port(ip: str, port: int) -> bool:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(1)
     try:
+        if LOCAL_IP:
+            s.bind((LOCAL_IP, 0))
+
         s.connect((ip, port))
         return True
     except (TimeoutError, ConnectionRefusedError, OSError):
@@ -39,6 +43,9 @@ def get_banner(ip: str, port: int) -> str:
     s.settimeout(1)
 
     try:
+        if LOCAL_IP:
+            s.bind((LOCAL_IP, 0))
+
         s.connect((ip, port))
         s.sendall(b"HEAD / HTTP/1.0\r\n\r\n")
         banner = s.recv(1024)
@@ -145,6 +152,13 @@ def parse_args():
         help="Scan ports in random order"
     )
 
+    parser.add_argument(
+        "-i", "--interface",
+        type=str,
+        default=None,
+        help="Local interface IP address to use as source"
+    )
+
     return parser.parse_args()
 
 
@@ -198,6 +212,10 @@ def main():
     start_port, end_port = args.ports
     SCAN_DELAY = args.delay
     SCAN_RANDOM = args.random
+    LOCAL_IP = args.interface
+
+    if LOCAL_IP:
+        print(f"[INFO] Scanning from source IP: {LOCAL_IP}")
 
     hostname = reverse_dns(args.target)
     host = f"{args.target} {hostname}"

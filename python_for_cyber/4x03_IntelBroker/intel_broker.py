@@ -6,6 +6,8 @@ import xml.etree.ElementTree as ET
 import argparse
 import aiohttp
 import asyncio
+import json
+from datetime import datetime, timezone
 
 
 async def query_virustotal(session, ip: str) -> dict:
@@ -106,9 +108,32 @@ async def main():
         "ip",
         help="Target IP address"
         )
+
+    parser.add_argument(
+        "--output", "-o",
+        required=True,
+        help="Output JSON report file"
+    )
+
     args = parser.parse_args()
 
     dossier = await gather_intel(args.ip)
+
+    report = {
+        "target": dossier.ip,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "intelligence": {
+            "virustotal": dossier.vt_data,
+            "abuseipdb": dossier.abuse_data,
+            "shodan": dossier.shodan_data,
+            "nmap": dossier.nmap_ports
+        }
+    }
+
+    with open(args.output, "w", encoding="utf-8") as json_file:
+        json.dump(report, json_file, indent=4, ensure_ascii=False)
+
+    print(f"Report saved to {args.output}")
 
     # Summary
     print("\n===== TARGET DOSSIER =====")

@@ -18,6 +18,11 @@ async def query_abuseipdb(session, ip: str) -> dict:
     return await fetch_api(session, url)
 
 
+async def query_shodan(session, ip: str) -> dict:
+    url = f"http://localhost:5000/shodan/{ip}"
+    return await fetch_api(session, url)
+
+
 def run_nmap(ip: str) -> str:
     if not ip:
         return {"error": "No IP present"}
@@ -59,11 +64,30 @@ class TargetDossier:
                  ip="",
                  vt_data=None,
                  abuse_data=None,
-                 nmap_ports=None):
+                 nmap_ports=None,
+                 shodan_data=None):
         self.ip = ip
         self.vt_data = vt_data if vt_data is not None else {}
         self.abuse_data = abuse_data if abuse_data is not None else {}
         self.nmap_ports = nmap_ports if nmap_ports is not None else []
+        self.shodan_data = shodan_data if shodan_data is not None else {}
+
+
+async def gather_intel(ip):
+    async with aiohttp.ClientSession() as session:
+
+        vt_data, abuse_data, shodan_data = await asyncio.gather(
+            query_virustotal(session, ip),
+            query_abuseipdb(session, ip),
+            query_shodan(session, ip))
+    dossier = TargetDossier(
+        ip=ip,
+        vt_data=vt_data,
+        abuse_data=abuse_data,
+        shodan_data=shodan_data
+    )
+
+    return dossier
 
 
 async def main():
@@ -77,13 +101,7 @@ async def main():
         )
     args = parser.parse_args()
 
-    dossier = TargetDossier(ip=args.ip)
-
-    async with aiohttp.ClientSession() as session:
-        # VirusTotal and AbuseIPDB
-        dossier.vt_data, dossier.abuse_data = await asyncio.gather(
-            query_virustotal(session, dossier.ip),
-            query_abuseipdb(session, dossier.ip))
+    dossier = await gather_intel(args.ip)
 
     # Nmap
     xml_data = run_nmap(dossier.ip)
@@ -94,6 +112,7 @@ async def main():
     print("IP:", dossier.ip)
     print("VirusTotal:", dossier.vt_data)
     print("AbuseIPDB:", dossier.abuse_data)
+    print("Shodan:", dossier.shodan_data)
     print("Open ports:", dossier.nmap_ports)
     print("===========================")
 

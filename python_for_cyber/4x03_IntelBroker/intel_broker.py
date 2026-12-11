@@ -194,28 +194,28 @@ async def fetch_api(session, url, ip, service):
     try:
         async with session.get(url, timeout=5) as response:
 
-            if response.status == 200:
-                data = await response.json()
+            if response.status != 200:
+                print(f"[ERROR] {service}: HTTP {response.status}")
+                return {"error": "Unavailable"}
 
-                # Save API response in cache
-                cache = load_cache()
+            data = await response.json()
 
-                if ip not in cache:
-                    cache[ip] = {}
+            # Save API response in cache
+            cache = load_cache()
 
-                cache[ip][service] = {
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "data": data
-                }
+            if ip not in cache:
+                cache[ip] = {}
 
-                save_cache(cache)
+            cache[ip][service] = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "data": data
+            }
 
-                return data
+            save_cache(cache)
+            return data
 
-            return {"error": f"HTTP status: {response.status}"}
-
-    except aiohttp.ClientError as err:
-        return {"error": f"Connection error: {err}"}
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+        return {"error": f"{err}"}
 
 
 if __name__ == "__main__":

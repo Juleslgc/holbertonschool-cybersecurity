@@ -115,6 +115,7 @@ class TargetDossier:
 
 async def gather_intel(ip):
     semaphore = asyncio.Semaphore(5)
+
     async def limited_task(coroutine):
         async with semaphore:
             return await coroutine

@@ -23,22 +23,27 @@ async def query_shodan(session, ip: str) -> dict:
     return await fetch_api(session, url)
 
 
-def run_nmap(ip: str) -> str:
+async def run_nmap(ip: str) -> str:
     if not ip:
-        return {"error": "No IP present"}
+        raise ValueError("No IP present")
 
-    result = subprocess.run(
-        ["nmap", "-p", "22,80", ip, "-oX", "-"],
-        capture_output=True,
-        text=True
+    process = await asyncio.create_subprocess_exec(
+        "nmap",
+        "-p", "22,80",
+        ip,
+        "-oX", "-",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE
     )
 
-    if result.returncode != 0:
+    stdout, stderr = await process.communicate()
+
+    if process.returncode != 0:
         raise RuntimeError(
-            f"Nmap failed: {result.stderr}"
+            f"Nmap failed: {stderr.decode()}"
         )
 
-    return result.stdout
+    return stdout.decode()
 
 
 def parse_nmap_xml(xml_data: str) -> list:
@@ -76,15 +81,17 @@ class TargetDossier:
 async def gather_intel(ip):
     async with aiohttp.ClientSession() as session:
 
-        vt_data, abuse_data, shodan_data = await asyncio.gather(
+        vt_data, abuse_data, shodan_data, xml_data = await asyncio.gather(
             query_virustotal(session, ip),
             query_abuseipdb(session, ip),
-            query_shodan(session, ip))
+            query_shodan(session, ip),
+            run_nmap(ip))
     dossier = TargetDossier(
         ip=ip,
         vt_data=vt_data,
         abuse_data=abuse_data,
-        shodan_data=shodan_data
+        shodan_data=shodan_data,
+        nmap_ports=parse_nmap_xml(xml_data)
     )
 
     return dossier
@@ -102,10 +109,6 @@ async def main():
     args = parser.parse_args()
 
     dossier = await gather_intel(args.ip)
-
-    # Nmap
-    xml_data = run_nmap(dossier.ip)
-    dossier.nmap_ports = parse_nmap_xml(xml_data)
 
     # Summary
     print("\n===== TARGET DOSSIER =====")

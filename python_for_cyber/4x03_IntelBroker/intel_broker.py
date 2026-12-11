@@ -113,12 +113,18 @@ class TargetDossier:
         self.shodan_data = shodan_data if shodan_data is not None else {}
 
 
-async def gather_intel(ip):
+async def gather_intel(ip, verbose=False):
     semaphore = asyncio.Semaphore(5)
 
     async def limited_task(coroutine):
         async with semaphore:
             return await coroutine
+
+    if verbose:
+        print("[+] Querying VirusTotal...")
+        print("[+] Querying AbuseIPDB...")
+        print("[+] Querying Shodan...")
+        print("[+] Starting Nmap scan...")
 
     async with aiohttp.ClientSession() as session:
 
@@ -127,6 +133,7 @@ async def gather_intel(ip):
             limited_task(query_abuseipdb(session, ip)),
             limited_task(query_shodan(session, ip)),
             limited_task(run_nmap(ip)))
+
     dossier = TargetDossier(
         ip=ip,
         vt_data=vt_data,
@@ -134,6 +141,9 @@ async def gather_intel(ip):
         shodan_data=shodan_data,
         nmap_ports=parse_nmap_xml(xml_data)
     )
+
+    if verbose:
+        print("[+] Nmap finished.")
 
     return dossier
 
@@ -154,9 +164,15 @@ async def main():
         help="Output JSON report file"
     )
 
+    parser.add_argument(
+        "-v", "--verbose",
+        action="store_true",
+        help="Display detailed progress messages"
+    )
+
     args = parser.parse_args()
 
-    dossier = await gather_intel(args.ip)
+    dossier = await gather_intel(args.ip, args.verbose)
 
     report = {
         "target": dossier.ip,
@@ -172,7 +188,8 @@ async def main():
     with open(args.output, "w", encoding="utf-8") as json_file:
         json.dump(report, json_file, indent=4, ensure_ascii=False)
 
-    print(f"Report saved to {args.output}")
+    if args.verbose:
+        print("[SUCCESS] Report generated.")
 
     # Summary
     print("\n===== TARGET DOSSIER =====")

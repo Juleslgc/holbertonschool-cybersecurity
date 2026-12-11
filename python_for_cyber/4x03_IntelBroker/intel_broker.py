@@ -114,13 +114,18 @@ class TargetDossier:
 
 
 async def gather_intel(ip):
+    semaphore = asyncio.Semaphore(5)
+    async def limited_task(coroutine):
+        async with semaphore:
+            return await coroutine
+
     async with aiohttp.ClientSession() as session:
 
         vt_data, abuse_data, shodan_data, xml_data = await asyncio.gather(
-            query_virustotal(session, ip),
-            query_abuseipdb(session, ip),
-            query_shodan(session, ip),
-            run_nmap(ip))
+            limited_task(query_virustotal(session, ip)),
+            limited_task(query_abuseipdb(session, ip)),
+            limited_task(query_shodan(session, ip)),
+            limited_task(run_nmap(ip)))
     dossier = TargetDossier(
         ip=ip,
         vt_data=vt_data,

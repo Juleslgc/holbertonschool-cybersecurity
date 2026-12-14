@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from scapy.all import sniff
 import argparse
 from scapy.utils import PcapWriter
 

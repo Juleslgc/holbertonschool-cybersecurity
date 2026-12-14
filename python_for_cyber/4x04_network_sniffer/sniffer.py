@@ -23,6 +23,6 @@ def packet_handler(packet):
 
 if __name__ == "__main__":
     try:
-        sniff(prn=packet_handler)
+        sniff(prn=packet_handler, chainCC=True)
     except KeyboardInterrupt:
         print("\n[INFO] Stopping capture...")

@@ -13,7 +13,7 @@ def packet_handler(packet):
     if writer is not None:
         writer.write(packet)
 
-    #from scapy.all import IP, TCP, UDP, ICMP
+    # from scapy.all import IP, TCP, UDP, ICMP
     if packet.haslayer(IP):
         src = packet[IP].src
         dst = packet[IP].dst

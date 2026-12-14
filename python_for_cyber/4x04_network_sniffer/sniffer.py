@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-from scapy.all import sniff
+from scapy.all import sniff, IP, TCP, UDP, ICMP
 import argparse
 from scapy.utils import PcapWriter
 
@@ -13,7 +13,7 @@ def packet_handler(packet):
     if writer is not None:
         writer.write(packet)
 
-    from scapy.all import IP, TCP, UDP, ICMP
+    #from scapy.all import IP, TCP, UDP, ICMP
     if packet.haslayer(IP):
         src = packet[IP].src
         dst = packet[IP].dst

@@ -21,4 +21,8 @@ def packet_handler(packet):
             print(f"[{proto}] {src} -> {dst}")
 
 
-sniff(count=5, prn=packet_handler)
+if __name__ == "__main__":
+    try:
+        sniff(prn=packet_handler)
+    except KeyboardInterrupt:
+        print("\n[INFO] Stopping capture...")

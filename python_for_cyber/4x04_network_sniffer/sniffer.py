@@ -8,8 +8,12 @@ writer = None
 
 
 def packet_handler(packet):
+    global writer
+
+    if writer is not None:
+        writer.write(packet)
+
     from scapy.all import IP, TCP, UDP, ICMP
-    writer.write(packet)
     if packet.haslayer(IP):
         src = packet[IP].src
         dst = packet[IP].dst
@@ -64,7 +68,8 @@ def main():
     except KeyboardInterrupt:
         print("\n[INFO] Stopping capture...")
     finally:
-        writer.close()
+        if writer is not None:
+            writer.close()
 
 
 if __name__ == "__main__":

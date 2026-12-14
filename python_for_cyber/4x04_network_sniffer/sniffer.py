@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from scapy.all import sniff
+import argparse
 
 
 def packet_handler(packet):
@@ -22,8 +23,34 @@ def packet_handler(packet):
             print(f"[{proto}] {src} -> {dst}")
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description="Network Packet Sniffer")
+
+    parser.add_argument(
+        "-i", "--interface",
+        help="Interface to sniff on",
+        type=str,
+        default=None
+    )
+
+    parser.add_argument(
+        "-f", "--filter",
+        help="BPF filter string",
+        type=str,
+        default=None
+    )
+
+    args = parser.parse_args()
+
     try:
-        sniff(prn=packet_handler, chainCC=True)
+        sniff(
+            iface=args.interface,
+            filter=args.filter,
+            prn=packet_handler,
+            chainCC=True)
     except KeyboardInterrupt:
         print("\n[INFO] Stopping capture...")
+
+
+if __name__ == "__main__":
+    main()

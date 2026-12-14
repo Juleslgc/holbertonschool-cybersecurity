@@ -8,25 +8,25 @@ writer = None
 
 
 def packet_handler(packet):
-    from scapy.all import IP, TCP, UDP, ICMP
+    from scapy.all import scapy
     global writer
 
     if writer is not None:
         writer.write(packet)
 
-    if packet.haslayer(IP):
-        src = packet[IP].src
-        dst = packet[IP].dst
-        if packet.haslayer(TCP):
+    if packet.haslayer(scapy.IP):
+        src = packet[scapy.IP].src
+        dst = packet[scapy.IP].dst
+        if packet.haslayer(scapy.TCP):
             proto = "TCP"
-            sport = packet[TCP].sport
-            dport = packet[TCP].dport
-            flags = packet[TCP].flags
+            sport = packet[scapy.TCP].sport
+            dport = packet[scapy.TCP].dport
+            flags = packet[scapy.TCP].flags
             print(f"[{proto}] {src}:{sport} -> {dst}:{dport} | Flags: {flags}")
-        elif packet.haslayer(UDP):
+        elif packet.haslayer(scapy.UDP):
             proto = "UDP"
             print(f"[{proto}] {src} -> {dst}")
-        elif packet.haslayer(ICMP):
+        elif packet.haslayer(scapy.ICMP):
             proto = "ICMP"
             print(f"[{proto}] {src} -> {dst}")
 

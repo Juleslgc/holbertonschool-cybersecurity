@@ -43,9 +43,10 @@ class Sniffer:
                 dst = packet[scapy_all.IP].dst
                 if packet.haslayer(scapy_all.TCP):
                     proto = "TCP"
-                    sport = packet[scapy_all.TCP].sport
-                    dport = packet[scapy_all.TCP].dport
-                    flags = packet[scapy_all.TCP].flags
+                    tcp = packet[scapy_all.TCP]
+                    sport = getattr(tcp, "sport", None)
+                    dport = getattr(tcp, "dport", None)
+                    flags = getattr(tcp, "flags", None)
                     print(
                         f"[{proto}] {src}:{sport} -> {dst}:{dport} "
                         f"| Flags: {flags}")

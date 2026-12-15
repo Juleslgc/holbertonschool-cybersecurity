@@ -11,11 +11,17 @@ class Sniffer:
         self.output_file = output_file
         self.writer = None
         self.verbose = False
-        self.processors = {
-            scapy_all.TCP: TCPProcessor(search_string),
-            scapy_all.UDP: UDPProcessor(search_string),
-            scapy_all.ICMP: ICMPProcessor(search_string)
-        }
+        self.processors = {}
+
+        for protocol, processor in [
+            ("TCP", TCPProcessor),
+            ("UDP", UDPProcessor),
+            ("ICMP", ICMPProcessor)
+        ]:
+            layer = getattr(scapy_all, protocol, None)
+
+            if layer is not None:
+                self.processors[layer] = processor(search_string)
 
         if self.output_file:
             self.writer = scapy_all.PcapWriter(

@@ -1,34 +1,36 @@
 #!/usr/bin/env python3
 
-from scapy.all import sniff
+import scapy.all as scapy_all
+from scapy.all import sniff, hexdump
 import argparse
 from scapy.utils import PcapWriter
 
 writer = None
 
 
-def packet_handler(packet):
-    from scapy.all import (IP, TCP, UDP, ICMP)
+def packet_handler(packet, verbose=False):
     global writer
 
     if writer is not None:
         writer.write(packet)
 
-    if packet.haslayer(IP):
-        src = packet[IP].src
-        dst = packet[IP].dst
-        if packet.haslayer(TCP):
+    if packet.haslayer(scapy_all.IP):
+        src = packet[scapy_all.IP].src
+        dst = packet[scapy_all.IP].dst
+        if packet.haslayer(scapy_all.TCP):
             proto = "TCP"
-            sport = packet[TCP].sport
-            dport = packet[TCP].dport
-            flags = packet[TCP].flags
+            sport = packet[scapy_all.TCP].sport
+            dport = packet[scapy_all.TCP].dport
+            flags = packet[scapy_all.TCP].flags
             print(f"[{proto}] {src}:{sport} -> {dst}:{dport} | Flags: {flags}")
-        elif packet.haslayer(UDP):
+        elif packet.haslayer(scapy_all.UDP):
             proto = "UDP"
             print(f"[{proto}] {src} -> {dst}")
-        elif packet.haslayer(ICMP):
+        elif packet.haslayer(scapy_all.ICMP):
             proto = "ICMP"
             print(f"[{proto}] {src} -> {dst}")
+    if verbose:
+        hexdump(packet)
 
 
 def main():
@@ -55,6 +57,12 @@ def main():
         default=None
     )
 
+    parser.add_argument(
+        "-v", "--verbose",
+        help="Display packet hex dump",
+        action="store_true"
+    )
+
     args = parser.parse_args()
     if args.write:
         writer = PcapWriter(args.write, append=True, sync=False)
@@ -63,7 +71,7 @@ def main():
         sniff(
             iface=args.interface,
             filter=args.filter,
-            prn=packet_handler,
+            prn=lambda packet: packet_handler(packet, args.verbose),
             chainCC=True)
     except KeyboardInterrupt:
         print("\n[INFO] Stopping capture...")

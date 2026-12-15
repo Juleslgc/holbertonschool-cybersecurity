@@ -4,38 +4,62 @@ import scapy.all as scapy_all
 from scapy.all import hexdump
 import argparse
 
-writer = None
 
+class Sniffer:
+    def __init__(self, interface, filter_str, output_file):
+        self.interface = interface
+        self.filter_str = filter_str
+        self.output_file = output_file
+        self.writer = None
+        self.verbose = False
 
-def packet_handler(packet, verbose=False):
-    global writer
+        if self.output_file:
+            self.writer = scapy_all.PcapWriter(
+                self.output_file,
+                append=True,
+                sync=False
+            )
 
-    if writer is not None:
-        writer.write(packet)
+    def start(self):
+        try:
+            scapy_all.sniff(
+                iface=self.interface,
+                filter=self.filter_str,
+                prn=self._process_packet,
+                chainCC=True)
+        except KeyboardInterrupt:
+            print("\n[INFO] Stopping capture...")
+        finally:
+            if self.writer is not None:
+                self.writer.close()
 
-    if hasattr(packet, "haslayer"):
-        if packet.haslayer(scapy_all.IP):
-            src = packet[scapy_all.IP].src
-            dst = packet[scapy_all.IP].dst
-            if packet.haslayer(scapy_all.TCP):
-                proto = "TCP"
-                sport = packet[scapy_all.TCP].sport
-                dport = packet[scapy_all.TCP].dport
-                flags = packet[scapy_all.TCP].flags
-                print
-                (f"[{proto}] {src}:{sport} -> {dst}:{dport} | Flags: {flags}")
-            elif packet.haslayer(scapy_all.UDP):
-                proto = "UDP"
-                print(f"[{proto}] {src} -> {dst}")
-            elif packet.haslayer(scapy_all.ICMP):
-                proto = "ICMP"
-                print(f"[{proto}] {src} -> {dst}")
-    if verbose:
-        hexdump(packet)
+    def _process_packet(self, packet):
+        if self.writer is not None:
+            self.writer.write(packet)
+
+        if hasattr(packet, "haslayer"):
+            if packet.haslayer(scapy_all.IP):
+                src = packet[scapy_all.IP].src
+                dst = packet[scapy_all.IP].dst
+                if packet.haslayer(scapy_all.TCP):
+                    proto = "TCP"
+                    sport = packet[scapy_all.TCP].sport
+                    dport = packet[scapy_all.TCP].dport
+                    flags = packet[scapy_all.TCP].flags
+                    print(
+                        f"[{proto}] {src}:{sport} -> {dst}:{dport} "
+                        f"| Flags: {flags}")
+                elif packet.haslayer(scapy_all.UDP):
+                    proto = "UDP"
+                    print(f"[{proto}] {src} -> {dst}")
+                elif packet.haslayer(scapy_all.ICMP):
+                    proto = "ICMP"
+                    print(f"[{proto}] {src} -> {dst}")
+        if self.verbose:
+            hexdump(packet)
 
 
 def main():
-    global writer
     parser = argparse.ArgumentParser(description="Network Packet Sniffer")
 
     parser.add_argument(
@@ -65,21 +89,14 @@ def main():
     )
 
     args = parser.parse_args()
-    if args.write:
-        writer = scapy_all.utils.PcapWriter(
-            args.write, append=True, sync=False)
 
-    try:
-        scapy_all.sniff(
-            iface=args.interface,
-            filter=args.filter,
-            prn=lambda packet: packet_handler(packet, args.verbose),
-            chainCC=True)
-    except KeyboardInterrupt:
-        print("\n[INFO] Stopping capture...")
-    finally:
-        if writer is not None:
-            writer.close()
+    sniffer = Sniffer(
+        args.interface,
+        args.filter,
+        args.write
+    )
+    sniffer.verbose = args.verbose
+    sniffer.start()
 
 
 if __name__ == "__main__":

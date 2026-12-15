@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import scapy.all as scapy_all
-from scapy.all import sniff, hexdump
 import argparse
 from scapy.utils import PcapWriter
 
@@ -30,7 +29,7 @@ def packet_handler(packet, verbose=False):
             proto = "ICMP"
             print(f"[{proto}] {src} -> {dst}")
     if verbose:
-        hexdump(packet)
+        scapy_all.hexdump(packet)
 
 
 def main():
@@ -68,7 +67,7 @@ def main():
         writer = PcapWriter(args.write, append=True, sync=False)
 
     try:
-        sniff(
+        scapy_all.sniff(
             iface=args.interface,
             filter=args.filter,
             prn=lambda packet: packet_handler(packet, args.verbose),

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import scapy.all as scapy_all*
+import scapy.all as scapy_all
 from scapy.all import hexdump
 import argparse
 

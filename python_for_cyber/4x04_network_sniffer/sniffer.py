@@ -66,7 +66,8 @@ def main():
 
     args = parser.parse_args()
     if args.write:
-        writer = scapy_all.utils.PcapWriter(args.write, append=True, sync=False)
+        writer = scapy_all.utils.PcapWriter(
+            args.write, append=True, sync=False)
 
     try:
         scapy_all.sniff(

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Network packet sniffer with asynchronous packet processing."""
 
 import scapy.all as scapy_all
 import argparse
@@ -7,7 +8,9 @@ from threading import Thread, Event
 
 
 class Sniffer:
+    """Capture, queue, and process network packets."""
     def __init__(self, interface, filter_str, output_file, search_string=None):
+        """Initialize the sniffer configuration and processors."""
         self.interface = interface
         self.filter_str = filter_str
         self.output_file = output_file
@@ -21,6 +24,7 @@ class Sniffer:
             "ICMP": 0
         }
         self.packet_queue = Queue()
+        self.stop_event = Event()
 
         for protocol, processor in [
             ("TCP", TCPProcessor),
@@ -41,8 +45,7 @@ class Sniffer:
             )
 
     def start(self):
-        self.stop_event = Event()
-
+        """Start capture and packet-processing threads."""
         processor_thread = Thread(
             target=self._process_queue
         )
@@ -71,6 +74,7 @@ class Sniffer:
             self.print_stats()
 
     def _process_packet(self, packet):
+        """Write, inspect, and display a captured packet."""
         if self.writer is not None:
             self.writer.write(packet)
 
@@ -86,15 +90,18 @@ class Sniffer:
             scapy_all.hexdump(packet)
 
     def print_stats(self):
+        """Display the number of packets processed per protocol."""
         print("\n--- Packet Statistics ---")
 
         for protocol, count in self.stats.items():
             print(f"{count} {protocol}")
 
     def _queue_packet(self, packet):
+        """Add a captured packet to the processing queue."""
         self.packet_queue.put(packet)
 
     def _process_queue(self):
+        """Retrieve and process packets from the queue."""
         while True:
             packet = self.packet_queue.get()
 
@@ -107,6 +114,7 @@ class Sniffer:
                 self.packet_queue.task_done()
 
     def _capture_packets(self):
+        """Capture packets and send them to the queue."""
         while not self.stop_event.is_set():
             scapy_all.sniff(
                 iface=self.interface,
@@ -118,14 +126,18 @@ class Sniffer:
 
 
 class PacketProcessor:
+    """Base class for network packet processors."""
     def __init__(self, search_string=None):
+        """Initialize the optional payload search string."""
         self.search_string = search_string
 
     def process(self, packet):
+        """Process a packet. Subclasses must implement this method."""
         raise NotImplementedError(
             "Subclasses must implement process()")
 
     def search_payload(self, packet):
+        """Search the packet's raw payload for a given string."""
         if not self.search_string:
             return
 
@@ -145,7 +157,9 @@ class PacketProcessor:
 
 
 class TCPProcessor(PacketProcessor):
+    """Process TCP packets."""
     def process(self, packet):
+        """Display TCP source, destination, ports, and flags."""
         self.search_payload(packet)
         ip = packet[scapy_all.IP]
         tcp = packet[scapy_all.TCP]
@@ -162,7 +176,9 @@ class TCPProcessor(PacketProcessor):
 
 
 class UDPProcessor(PacketProcessor):
+    """Process UDP packets."""
     def process(self, packet):
+        """Display UDP source and destination IP addresses."""
         self.search_payload(packet)
         ip = packet[scapy_all.IP]
 
@@ -173,7 +189,9 @@ class UDPProcessor(PacketProcessor):
 
 
 class ICMPProcessor(PacketProcessor):
+    """Process ICMP packets."""
     def process(self, packet):
+        """Display ICMP source and destination IP addresses."""
         self.search_payload(packet)
         ip = packet[scapy_all.IP]
 
@@ -184,6 +202,7 @@ class ICMPProcessor(PacketProcessor):
 
 
 def main():
+    """Parse command-line arguments and start the sniffer."""
     parser = argparse.ArgumentParser(description="Network Packet Sniffer")
 
     parser.add_argument(

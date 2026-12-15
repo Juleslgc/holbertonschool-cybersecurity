@@ -12,6 +12,11 @@ class Sniffer:
         self.output_file = output_file
         self.writer = None
         self.verbose = False
+        self.processors = {
+            scapy_all.TCP: TCPProcessor(),
+            scapy_all.UDP: UDPProcessor(),
+            scapy_all.ICMP: ICMPProcessor()
+        }
 
         if self.output_file:
             self.writer = scapy_all.PcapWriter(
@@ -39,25 +44,54 @@ class Sniffer:
 
         if hasattr(packet, "haslayer"):
             if packet.haslayer(scapy_all.IP):
-                src = packet[scapy_all.IP].src
-                dst = packet[scapy_all.IP].dst
-                if packet.haslayer(scapy_all.TCP):
-                    proto = "TCP"
-                    tcp = packet[scapy_all.TCP]
-                    sport = getattr(tcp, "sport", None)
-                    dport = getattr(tcp, "dport", None)
-                    flags = getattr(tcp, "flags", None)
-                    print(
-                        f"[{proto}] {src}:{sport} -> {dst}:{dport} "
-                        f"| Flags: {flags}")
-                elif packet.haslayer(scapy_all.UDP):
-                    proto = "UDP"
-                    print(f"[{proto}] {src} -> {dst}")
-                elif packet.haslayer(scapy_all.ICMP):
-                    proto = "ICMP"
-                    print(f"[{proto}] {src} -> {dst}")
+                for layer, processor in self.processors.items():
+                    if packet.haslayer(layer):
+                        processor.process(packet)
+                        break
         if self.verbose:
             hexdump(packet)
+
+
+class PacketProcessor:
+    def process(self, packet):
+        raise NotImplementedError(
+            "Subclasses must implement process()")
+
+
+class TCPProcessor(PacketProcessor):
+    def process(self, packet):
+        ip = packet[scapy_all.IP]
+        tcp = packet[scapy_all.TCP]
+
+        src = getattr(ip, "src", "?")
+        dst = getattr(ip, "dst", "?")
+        sport = getattr(tcp, "sport", "?")
+        dport = getattr(tcp, "dport", "?")
+        flags = getattr(tcp, "flags", "?")
+
+        print(
+            f"[TCP] {src}:{sport} -> {dst}:{dport} "
+            f"| Flags: {flags}")
+
+
+class UDPProcessor(PacketProcessor):
+    def process(self, packet):
+        ip = packet[scapy_all.IP]
+
+        src = getattr(ip, "src", "?")
+        dst = getattr(ip, "dst", "?")
+
+        print(f"[UDP] {src} -> {dst}")
+
+
+class ICMPProcessor(PacketProcessor):
+    def process(self, packet):
+        ip = packet[scapy_all.IP]
+
+        src = getattr(ip, "src", "?")
+        dst = getattr(ip, "dst", "?")
+
+        print(f"[ICMP] {src} -> {dst}")
 
 
 def main():

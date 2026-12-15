@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import scapy.all as scapy_all
-from scapy.all import hexdump
 import argparse
 
 
@@ -49,7 +48,7 @@ class Sniffer:
                         processor.process(packet)
                         break
         if self.verbose:
-            hexdump(packet)
+            scapy_all.hexdump(packet)
 
 
 class PacketProcessor:

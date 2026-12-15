@@ -12,6 +12,12 @@ class Sniffer:
         self.writer = None
         self.verbose = False
         self.processors = {}
+        self.protocol_names = {}
+        self.stats = {
+            "TCP": 0,
+            "UDP": 0,
+            "ICMP": 0
+        }
 
         for protocol, processor in [
             ("TCP", TCPProcessor),
@@ -22,6 +28,7 @@ class Sniffer:
 
             if layer is not None:
                 self.processors[layer] = processor(search_string)
+                self.protocol_names[layer] = protocol
 
         if self.output_file:
             self.writer = scapy_all.PcapWriter(
@@ -39,6 +46,7 @@ class Sniffer:
                 chainCC=True)
         except KeyboardInterrupt:
             print("\n[INFO] Stopping capture...")
+            self.print_stats()
         finally:
             if self.writer is not None:
                 self.writer.close()
@@ -51,10 +59,18 @@ class Sniffer:
             if packet.haslayer(scapy_all.IP):
                 for layer, processor in self.processors.items():
                     if packet.haslayer(layer):
+                        protocol = self.protocol_names[layer]
+                        self.stats[protocol] += 1
                         processor.process(packet)
                         break
         if self.verbose:
             scapy_all.hexdump(packet)
+
+    def print_stats(self):
+        print("\n--- Packet Statistics ---")
+
+        for protocol, count in self.stats.items():
+            print(f"{count} {protocol}")
 
 
 class PacketProcessor:

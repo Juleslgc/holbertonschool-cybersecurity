@@ -13,24 +13,23 @@ def packet_handler(packet, verbose=False):
     if writer is not None:
         writer.write(packet)
 
-    if not hasattr(packet, "haslayer"):
-        return
-
-    if packet.haslayer(scapy_all.IP):
-        src = packet[scapy_all.IP].src
-        dst = packet[scapy_all.IP].dst
-        if packet.haslayer(scapy_all.TCP):
-            proto = "TCP"
-            sport = packet[scapy_all.TCP].sport
-            dport = packet[scapy_all.TCP].dport
-            flags = packet[scapy_all.TCP].flags
-            print(f"[{proto}] {src}:{sport} -> {dst}:{dport} | Flags: {flags}")
-        elif packet.haslayer(scapy_all.UDP):
-            proto = "UDP"
-            print(f"[{proto}] {src} -> {dst}")
-        elif packet.haslayer(scapy_all.ICMP):
-            proto = "ICMP"
-            print(f"[{proto}] {src} -> {dst}")
+    if hasattr(packet, "haslayer"):
+        if packet.haslayer(scapy_all.IP):
+            src = packet[scapy_all.IP].src
+            dst = packet[scapy_all.IP].dst
+            if packet.haslayer(scapy_all.TCP):
+                proto = "TCP"
+                sport = packet[scapy_all.TCP].sport
+                dport = packet[scapy_all.TCP].dport
+                flags = packet[scapy_all.TCP].flags
+                print
+                (f"[{proto}] {src}:{sport} -> {dst}:{dport} | Flags: {flags}")
+            elif packet.haslayer(scapy_all.UDP):
+                proto = "UDP"
+                print(f"[{proto}] {src} -> {dst}")
+            elif packet.haslayer(scapy_all.ICMP):
+                proto = "ICMP"
+                print(f"[{proto}] {src} -> {dst}")
     if verbose:
         hexdump(packet)
 

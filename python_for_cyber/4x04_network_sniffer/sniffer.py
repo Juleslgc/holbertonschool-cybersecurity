@@ -2,6 +2,8 @@
 
 import scapy.all as scapy_all
 import argparse
+from queue import Queue
+from threading import Thread, Event
 
 
 class Sniffer:
@@ -18,6 +20,7 @@ class Sniffer:
             "UDP": 0,
             "ICMP": 0
         }
+        self.packet_queue = Queue()
 
         for protocol, processor in [
             ("TCP", TCPProcessor),
@@ -38,18 +41,34 @@ class Sniffer:
             )
 
     def start(self):
+        self.stop_event = Event()
+
+        processor_thread = Thread(
+            target=self._process_queue
+        )
+
+        capture_thread = Thread(
+            target=self._capture_packets
+        )
+
+        processor_thread.start()
+        capture_thread.start()
+
         try:
-            scapy_all.sniff(
-                iface=self.interface,
-                filter=self.filter_str,
-                prn=self._process_packet,
-                chainCC=True)
+            capture_thread.join()
         except KeyboardInterrupt:
             print("\n[INFO] Stopping capture...")
-            self.print_stats()
+            self.stop_event.set()
+            capture_thread.join()
+
         finally:
+            self.packet_queue.put(None)
+            processor_thread.join()
+
             if self.writer is not None:
                 self.writer.close()
+
+            self.print_stats()
 
     def _process_packet(self, packet):
         if self.writer is not None:
@@ -71,6 +90,31 @@ class Sniffer:
 
         for protocol, count in self.stats.items():
             print(f"{count} {protocol}")
+
+    def _queue_packet(self, packet):
+        self.packet_queue.put(packet)
+
+    def _process_queue(self):
+        while True:
+            packet = self.packet_queue.get()
+
+            try:
+                if packet is None:
+                    break
+
+                self._process_packet(packet)
+            finally:
+                self.packet_queue.task_done()
+
+    def _capture_packets(self):
+        while not self.stop_event.is_set():
+            scapy_all.sniff(
+                iface=self.interface,
+                filter=self.filter_str,
+                prn=self._queue_packet,
+                store=False,
+                timeout=1
+            )
 
 
 class PacketProcessor:

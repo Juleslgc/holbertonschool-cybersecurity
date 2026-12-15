@@ -13,6 +13,9 @@ def packet_handler(packet, verbose=False):
     if writer is not None:
         writer.write(packet)
 
+    if not hasattr(packet, "haslayer"):
+        return
+
     if packet.haslayer(scapy_all.IP):
         src = packet[scapy_all.IP].src
         dst = packet[scapy_all.IP].dst

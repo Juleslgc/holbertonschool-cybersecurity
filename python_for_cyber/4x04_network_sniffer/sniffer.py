@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
-import scapy.all as scapy_all
+import scapy.all as scapy_all*
+from scapy.all import hexdump
 import argparse
 
 writer = None
@@ -31,7 +32,7 @@ def packet_handler(packet, verbose=False):
             proto = "ICMP"
             print(f"[{proto}] {src} -> {dst}")
     if verbose:
-        scapy_all.hexdump(packet)
+        hexdump(packet)
 
 
 def main():

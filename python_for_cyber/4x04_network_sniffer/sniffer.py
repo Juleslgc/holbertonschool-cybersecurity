@@ -6,16 +6,16 @@ import argparse
 
 
 class Sniffer:
-    def __init__(self, interface, filter_str, output_file):
+    def __init__(self, interface, filter_str, output_file, search_string=None):
         self.interface = interface
         self.filter_str = filter_str
         self.output_file = output_file
         self.writer = None
         self.verbose = False
         self.processors = {
-            scapy_all.TCP: TCPProcessor(),
-            scapy_all.UDP: UDPProcessor(),
-            scapy_all.ICMP: ICMPProcessor()
+            scapy_all.TCP: TCPProcessor(search_string),
+            scapy_all.UDP: UDPProcessor(search_string),
+            scapy_all.ICMP: ICMPProcessor(search_string)
         }
 
         if self.output_file:
@@ -53,13 +53,35 @@ class Sniffer:
 
 
 class PacketProcessor:
+    def __init__(self, search_string=None):
+        self.search_string = search_string
+
     def process(self, packet):
         raise NotImplementedError(
             "Subclasses must implement process()")
 
+    def search_payload(self, packet):
+        if not self.search_string:
+            return
+
+        if packet.haslayer(scapy_all.Raw):
+            raw = packet[scapy_all.Raw]
+
+            try:
+                payload = bytes(raw.load).decode(
+                    "utf-8",
+                    errors="ignore"
+                )
+            except (AttributeError, TypeError, ValueError):
+                return
+
+            if self.search_string in payload:
+                print("[ALERT] Payload Match found!")
+
 
 class TCPProcessor(PacketProcessor):
     def process(self, packet):
+        self.search_payload(packet)
         ip = packet[scapy_all.IP]
         tcp = packet[scapy_all.TCP]
 
@@ -76,6 +98,7 @@ class TCPProcessor(PacketProcessor):
 
 class UDPProcessor(PacketProcessor):
     def process(self, packet):
+        self.search_payload(packet)
         ip = packet[scapy_all.IP]
 
         src = getattr(ip, "src", "?")
@@ -86,6 +109,7 @@ class UDPProcessor(PacketProcessor):
 
 class ICMPProcessor(PacketProcessor):
     def process(self, packet):
+        self.search_payload(packet)
         ip = packet[scapy_all.IP]
 
         src = getattr(ip, "src", "?")
@@ -123,12 +147,20 @@ def main():
         action="store_true"
     )
 
+    parser.add_argument(
+        "-s", "--search",
+        help="Search for a string in packet payload",
+        type=str,
+        default=None
+    )
+
     args = parser.parse_args()
 
     sniffer = Sniffer(
         args.interface,
         args.filter,
-        args.write
+        args.write,
+        args.search
     )
     sniffer.verbose = args.verbose
     sniffer.start()
